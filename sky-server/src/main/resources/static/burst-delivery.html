@@ -75,6 +75,7 @@
             overflow: hidden;
             box-shadow: 0 10px 30px rgba(0,0,0,0.1);
             transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
         }
         .card:hover {
             transform: translateY(-5px);
@@ -84,7 +85,11 @@
             width: 100%;
             height: 200px;
             object-fit: cover;
-            background: #f0f0f0;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
         }
         .card-content {
             padding: 20px;
@@ -138,7 +143,7 @@
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
         }
-        .btn-primary:hover {
+        .btn-primary:hover:not(:disabled) {
             transform: scale(1.05);
             box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
         }
@@ -345,6 +350,7 @@
             padding: 5px 15px;
             border-radius: 15px;
             font-size: 0.9rem;
+            z-index: 10;
         }
         .tag {
             display: inline-block;
@@ -371,8 +377,8 @@
         </div>
 
         <div class="tabs">
-            <button class="tab active" onclick="switchTab('groupbuy')">团购活动</button>
-            <button class="tab" onclick="switchTab('blindbox')">盲盒抽奖</button>
+            <button class="tab active" id="tab-groupbuy">团购活动</button>
+            <button class="tab" id="tab-blindbox">盲盒抽奖</button>
         </div>
 
         <div id="groupbuy-section" class="section active">
@@ -389,10 +395,10 @@
                     <div class="blind-box-price">
                         <span>¥</span>9.9
                     </div>
-                    <p style="color: #888; font-size: 0.9rem; margin-bottom: 20px;">
+                    <p id="blindbox-stock-info" style="color: #888; font-size: 0.9rem; margin-bottom: 20px;">
                         库存：100份 | 已售：56份
                     </p>
-                    <button class="btn btn-primary" style="font-size: 1.2rem; padding: 15px 50px;" onclick="openDrawModal()">
+                    <button class="btn btn-primary" id="draw-button" style="font-size: 1.2rem; padding: 15px 50px;">
                         立即抽奖
                     </button>
                 </div>
@@ -400,37 +406,37 @@
                 <div class="prize-list">
                     <h3>🎯 奖品列表</h3>
                     <div class="prize-item">
-                        <img src="" alt="华莱士套餐">
+                        <div style="width:60px;height:60px;border-radius:8px;background:#ddd;margin-right:15px;display:flex;align-items:center;justify-content:center;font-size:2rem;">🍔</div>
                         <div class="prize-info">
-                            <div class="prize-name">🍔 华莱士豪华套餐</div>
+                            <div class="prize-name">华莱士豪华套餐</div>
                             <div class="prize-probability">中奖概率：30%</div>
                         </div>
                     </div>
                     <div class="prize-item">
-                        <img src="" alt="肥婆婆套餐">
+                        <div style="width:60px;height:60px;border-radius:8px;background:#ddd;margin-right:15px;display:flex;align-items:center;justify-content:center;font-size:2rem;">🍜</div>
                         <div class="prize-info">
-                            <div class="prize-name">🍜 肥婆婆招牌套餐</div>
+                            <div class="prize-name">肥婆婆招牌套餐</div>
                             <div class="prize-probability">中奖概率：25%</div>
                         </div>
                     </div>
                     <div class="prize-item">
-                        <img src="" alt="肯德基套餐">
+                        <div style="width:60px;height:60px;border-radius:8px;background:#ddd;margin-right:15px;display:flex;align-items:center;justify-content:center;font-size:2rem;">🍗</div>
                         <div class="prize-info">
-                            <div class="prize-name">🍗 肯德基全家桶</div>
+                            <div class="prize-name">肯德基全家桶</div>
                             <div class="prize-probability">中奖概率：20%</div>
                         </div>
                     </div>
                     <div class="prize-item">
-                        <img src="" alt="必胜客披萨">
+                        <div style="width:60px;height:60px;border-radius:8px;background:#ddd;margin-right:15px;display:flex;align-items:center;justify-content:center;font-size:2rem;">🍕</div>
                         <div class="prize-info">
-                            <div class="prize-name">🍕 必胜客披萨套餐</div>
+                            <div class="prize-name">必胜客披萨套餐</div>
                             <div class="prize-probability">中奖概率：15%</div>
                         </div>
                     </div>
                     <div class="prize-item">
-                        <img src="" alt="星巴克咖啡">
+                        <div style="width:60px;height:60px;border-radius:8px;background:#ddd;margin-right:15px;display:flex;align-items:center;justify-content:center;font-size:2rem;">☕</div>
                         <div class="prize-info">
-                            <div class="prize-name">☕ 星巴克咖啡两杯</div>
+                            <div class="prize-name">星巴克咖啡两杯</div>
                             <div class="prize-probability">中奖概率：10%</div>
                         </div>
                     </div>
@@ -456,7 +462,7 @@
             <p style="color: #888; margin-bottom: 20px;" id="result-order">
                 订单号：1234567890
             </p>
-            <button class="btn btn-primary" style="padding: 15px 40px; font-size: 1.1rem;" onclick="closeResultModal()">
+            <button class="btn btn-primary" id="result-close-btn" style="padding: 15px 40px; font-size: 1.1rem;">
                 确定
             </button>
         </div>
@@ -464,72 +470,12 @@
 
     <script>
         const initialGroupBuyData = [
-            {
-                id: 1,
-                name: '华莱士双人套餐',
-                description: '香辣鸡腿堡*2 + 薯条*2 + 可乐*2，超值组合！',
-                image: '',
-                originalPrice: 68.00,
-                activityPrice: 39.90,
-                stock: 50,
-                soldCount: 123,
-                tags: ['hot', 'new']
-            },
-            {
-                id: 2,
-                name: '肥婆婆招牌牛肉面套餐',
-                description: '招牌牛肉面 + 卤蛋 + 小菜，地道美味！',
-                image: '',
-                originalPrice: 45.00,
-                activityPrice: 28.80,
-                stock: 30,
-                soldCount: 89,
-                tags: ['hot']
-            },
-            {
-                id: 3,
-                name: '肯德基全家桶',
-                description: '5块炸鸡 + 3对鸡翅 + 2份薯条 + 4杯可乐，全家共享！',
-                image: '',
-                originalPrice: 128.00,
-                activityPrice: 89.90,
-                stock: 20,
-                soldCount: 45,
-                tags: ['new']
-            },
-            {
-                id: 4,
-                name: '必胜客双人披萨套餐',
-                description: '9寸超级至尊披萨 + 鸡翅 + 2杯饮料，浪漫约会首选！',
-                image: '',
-                originalPrice: 158.00,
-                activityPrice: 99.90,
-                stock: 15,
-                soldCount: 32,
-                tags: ['hot']
-            },
-            {
-                id: 5,
-                name: '星巴克下午茶套餐',
-                description: '拿铁咖啡 + 提拉米苏蛋糕，悠闲下午茶时光！',
-                image: '',
-                originalPrice: 68.00,
-                activityPrice: 45.00,
-                stock: 100,
-                soldCount: 200,
-                tags: ['new']
-            },
-            {
-                id: 6,
-                name: '麦当劳麦辣鸡腿堡套餐',
-                description: '麦辣鸡腿堡 + 中薯条 + 中可乐，经典美味！',
-                image: '',
-                originalPrice: 42.00,
-                activityPrice: 29.90,
-                stock: 0,
-                soldCount: 500,
-                tags: ['hot']
-            }
+            { id: 1, name: '华莱士双人套餐', description: '香辣鸡腿堡*2 + 薯条*2 + 可乐*2，超值组合！', originalPrice: 68.00, activityPrice: 39.90, stock: 50, soldCount: 123, tags: ['hot', 'new'] },
+            { id: 2, name: '肥婆婆招牌牛肉面套餐', description: '招牌牛肉面 + 卤蛋 + 小菜，地道美味！', originalPrice: 45.00, activityPrice: 28.80, stock: 30, soldCount: 89, tags: ['hot'] },
+            { id: 3, name: '肯德基全家桶', description: '5块炸鸡 + 3对鸡翅 + 2份薯条 + 4杯可乐，全家共享！', originalPrice: 128.00, activityPrice: 89.90, stock: 20, soldCount: 45, tags: ['new'] },
+            { id: 4, name: '必胜客双人披萨套餐', description: '9寸超级至尊披萨 + 鸡翅 + 2杯饮料，浪漫约会首选！', originalPrice: 158.00, activityPrice: 99.90, stock: 15, soldCount: 32, tags: ['hot'] },
+            { id: 5, name: '星巴克下午茶套餐', description: '拿铁咖啡 + 提拉米苏蛋糕，悠闲下午茶时光！', originalPrice: 68.00, activityPrice: 45.00, stock: 100, soldCount: 200, tags: ['new'] },
+            { id: 6, name: '麦当劳麦辣鸡腿堡套餐', description: '麦辣鸡腿堡 + 中薯条 + 中可乐，经典美味！', originalPrice: 42.00, activityPrice: 29.90, stock: 0, soldCount: 500, tags: ['hot'] }
         ];
 
         const prizeData = [
@@ -543,22 +489,44 @@
         let groupBuyData = [];
         let blindBoxData = { stock: 100, soldCount: 56 };
 
+        function safeParseJSON(str, defaultValue) {
+            try {
+                return JSON.parse(str);
+            } catch (e) {
+                console.warn('JSON parse error:', e);
+                return defaultValue;
+            }
+        }
+
         function initInventory() {
+            console.log('Initializing inventory...');
+            
             const savedGroupBuy = localStorage.getItem('burstDelivery_groupBuyData');
             const savedBlindBox = localStorage.getItem('burstDelivery_blindBoxData');
             
+            console.log('Saved groupBuy:', savedGroupBuy);
+            console.log('Saved blindBox:', savedBlindBox);
+            
             if (savedGroupBuy) {
-                groupBuyData = JSON.parse(savedGroupBuy);
+                const parsed = safeParseJSON(savedGroupBuy, null);
+                if (parsed && Array.isArray(parsed) && parsed.length > 0) {
+                    groupBuyData = parsed;
+                } else {
+                    groupBuyData = JSON.parse(JSON.stringify(initialGroupBuyData));
+                }
             } else {
                 groupBuyData = JSON.parse(JSON.stringify(initialGroupBuyData));
-                saveGroupBuyData();
             }
             
             if (savedBlindBox) {
-                blindBoxData = JSON.parse(savedBlindBox);
-            } else {
-                saveBlindBoxData();
+                const parsed = safeParseJSON(savedBlindBox, null);
+                if (parsed && parsed.stock !== undefined) {
+                    blindBoxData = parsed;
+                }
             }
+            
+            console.log('Initialized groupBuyData:', groupBuyData);
+            console.log('Initialized blindBoxData:', blindBoxData);
         }
 
         function saveGroupBuyData() {
@@ -570,12 +538,13 @@
         }
 
         function updateBlindBoxDisplay() {
-            const stockInfo = document.querySelector('#blindbox-section p[style="color: #888;"]');
+            console.log('Updating blind box display:', blindBoxData);
+            const stockInfo = document.getElementById('blindbox-stock-info');
             if (stockInfo) {
                 stockInfo.textContent = `库存：${blindBoxData.stock}份 | 已售：${blindBoxData.soldCount}份`;
             }
             
-            const drawButton = document.querySelector('#blindbox-section button.btn-primary');
+            const drawButton = document.getElementById('draw-button');
             if (drawButton) {
                 if (blindBoxData.stock <= 0) {
                     drawButton.disabled = true;
@@ -585,42 +554,6 @@
                     drawButton.textContent = '立即抽奖';
                 }
             }
-        }
-
-        function renderGroupBuy() {
-            const container = document.getElementById('groupbuy-list');
-            container.innerHTML = groupBuyData.map(item => {
-                const isSoldOut = item.stock <= 0;
-                const tagsHtml = item.tags.map(tag => {
-                    const tagClass = tag === 'hot' ? 'tag-hot' : 'tag-new';
-                    const tagText = tag === 'hot' ? '🔥 热销' : '✨ 新品';
-                    return `<span class="tag ${tagClass}">${tagText}</span>`;
-                }).join('');
-
-                return `
-                    <div class="card ${isSoldOut ? 'sold-out' : ''}" style="position: relative;">
-                        ${isSoldOut ? '<div class="sold-out-badge">已售罄</div>' : ''}
-                        <div class="card-image" style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); display: flex; align-items: center; justify-content: center; font-size: 5rem;">
-                            ${getFoodIcon(item.name)}
-                        </div>
-                        <div class="card-content">
-                            <div class="card-title">${item.name}</div>
-                            <div>${tagsHtml}</div>
-                            <div class="card-description">${item.description}</div>
-                            <div class="card-price">
-                                <span class="original-price">¥${item.originalPrice.toFixed(2)}</span>
-                                <span class="activity-price">¥${item.activityPrice.toFixed(2)}</span>
-                            </div>
-                            <div class="card-footer">
-                                <span class="stock-info">已售${item.soldCount}份 | 库存${item.stock}份</span>
-                                <button class="btn btn-primary" onclick="openOrderModal(${item.id})" ${isSoldOut ? 'disabled' : ''}>
-                                    立即抢购
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
         }
 
         function getFoodIcon(name) {
@@ -633,22 +566,84 @@
             return '🍱';
         }
 
+        function renderGroupBuy() {
+            console.log('Rendering group buy...');
+            const container = document.getElementById('groupbuy-list');
+            if (!container) {
+                console.error('Container not found!');
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            groupBuyData.forEach(item => {
+                const isSoldOut = item.stock <= 0;
+                const tagsHtml = item.tags.map(tag => {
+                    const tagClass = tag === 'hot' ? 'tag-hot' : 'tag-new';
+                    const tagText = tag === 'hot' ? '🔥 热销' : '✨ 新品';
+                    return `<span class="tag ${tagClass}">${tagText}</span>`;
+                }).join('');
+
+                const card = document.createElement('div');
+                card.className = `card ${isSoldOut ? 'sold-out' : ''}`;
+                
+                card.innerHTML = `
+                    ${isSoldOut ? '<div class="sold-out-badge">已售罄</div>' : ''}
+                    <div class="card-image">
+                        ${getFoodIcon(item.name)}
+                    </div>
+                    <div class="card-content">
+                        <div class="card-title">${item.name}</div>
+                        <div>${tagsHtml}</div>
+                        <div class="card-description">${item.description}</div>
+                        <div class="card-price">
+                            <span class="original-price">¥${item.originalPrice.toFixed(2)}</span>
+                            <span class="activity-price">¥${item.activityPrice.toFixed(2)}</span>
+                        </div>
+                        <div class="card-footer">
+                            <span class="stock-info">已售${item.soldCount}份 | 库存${item.stock}份</span>
+                            <button class="btn btn-primary buy-btn" data-id="${item.id}" ${isSoldOut ? 'disabled' : ''}>
+                                立即抢购
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+            
+            document.querySelectorAll('.buy-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    console.log('Buy button clicked, id:', id);
+                    openOrderModal(id);
+                });
+            });
+        }
+
         function switchTab(tab) {
+            console.log('Switching to tab:', tab);
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
             
             if (tab === 'groupbuy') {
-                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('tab-groupbuy').classList.add('active');
                 document.getElementById('groupbuy-section').classList.add('active');
             } else {
-                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('tab-blindbox').classList.add('active');
                 document.getElementById('blindbox-section').classList.add('active');
             }
         }
 
         function openOrderModal(id) {
+            console.log('Opening order modal for id:', id);
             const item = groupBuyData.find(g => g.id === id);
-            if (!item) return;
+            console.log('Found item:', item);
+            
+            if (!item) {
+                alert('商品不存在！');
+                return;
+            }
 
             document.getElementById('modal-title').textContent = '确认订单 - ' + item.name;
             document.getElementById('order-content').innerHTML = `
@@ -667,11 +662,11 @@
                 <div class="form-group">
                     <label>配送方式</label>
                     <div class="delivery-options">
-                        <div class="delivery-option active" onclick="selectDelivery(this, 1)">
+                        <div class="delivery-option active" data-type="1">
                             <div class="delivery-icon">🏪</div>
                             <div class="delivery-text">到店自取</div>
                         </div>
-                        <div class="delivery-option" onclick="selectDelivery(this, 2)">
+                        <div class="delivery-option" data-type="2">
                             <div class="delivery-icon">🛵</div>
                             <div class="delivery-text">外卖配送</div>
                         </div>
@@ -692,27 +687,37 @@
                 </div>
 
                 <div style="display: flex; gap: 15px; margin-top: 30px;">
-                    <button class="btn" style="flex: 1; background: #f0f0f0; color: #666;" onclick="closeOrderModal()">
+                    <button class="btn" id="cancel-btn" style="flex: 1; background: #f0f0f0; color: #666;">
                         取消
                     </button>
-                    <button class="btn btn-primary" style="flex: 1;" onclick="submitOrder(${item.id})">
+                    <button class="btn btn-primary" id="submit-btn" data-id="${item.id}" style="flex: 1;">
                         提交订单
                     </button>
                 </div>
             `;
 
-            document.getElementById('order-modal').classList.add('active');
-        }
+            document.querySelectorAll('.delivery-option').forEach(opt => {
+                opt.addEventListener('click', function() {
+                    document.querySelectorAll('.delivery-option').forEach(o => o.classList.remove('active'));
+                    this.classList.add('active');
+                    const type = parseInt(this.getAttribute('data-type'));
+                    if (type === 2) {
+                        document.getElementById('address-group').style.display = 'block';
+                    } else {
+                        document.getElementById('address-group').style.display = 'none';
+                    }
+                });
+            });
 
-        function selectDelivery(element, type) {
-            document.querySelectorAll('.delivery-option').forEach(opt => opt.classList.remove('active'));
-            element.classList.add('active');
+            document.getElementById('cancel-btn').addEventListener('click', closeOrderModal);
             
-            if (type === 2) {
-                document.getElementById('address-group').style.display = 'block';
-            } else {
-                document.getElementById('address-group').style.display = 'none';
-            }
+            document.getElementById('submit-btn').addEventListener('click', function() {
+                const itemId = parseInt(this.getAttribute('data-id'));
+                console.log('Submit button clicked, id:', itemId);
+                submitOrder(itemId);
+            });
+
+            document.getElementById('order-modal').classList.add('active');
         }
 
         function closeOrderModal() {
@@ -720,8 +725,14 @@
         }
 
         function submitOrder(id) {
+            console.log('Submitting order for id:', id);
             const item = groupBuyData.find(g => g.id === id);
-            if (!item) return;
+            console.log('Item to submit:', item);
+            
+            if (!item) {
+                alert('商品不存在！');
+                return;
+            }
             
             if (item.stock <= 0) {
                 alert('库存不足！');
@@ -731,6 +742,9 @@
             item.stock -= 1;
             item.soldCount += 1;
             saveGroupBuyData();
+            
+            console.log('Updated item:', item);
+            console.log('Group buy data after update:', groupBuyData);
             
             renderGroupBuy();
             
@@ -751,15 +765,18 @@
                 <div style="color: #ff6b6b; font-size: 1.5rem; font-weight: bold; margin-bottom: 30px;">
                     实付：¥${item.activityPrice.toFixed(2)}
                 </div>
-                <button class="btn btn-primary" style="padding: 12px 40px;" onclick="closeOrderModal()">
+                <button class="btn btn-primary" id="success-close-btn" style="padding: 12px 40px;">
                     确定
                 </button>
             `;
+            
+            document.getElementById('success-close-btn').addEventListener('click', closeOrderModal);
             
             document.getElementById('order-modal').classList.add('active');
         }
 
         function openDrawModal() {
+            console.log('Opening draw modal, blindBoxData:', blindBoxData);
             if (blindBoxData.stock <= 0) {
                 alert('盲盒已售罄！');
                 return;
@@ -768,26 +785,31 @@
             const blindBoxIcon = document.getElementById('blind-box-icon');
             blindBoxIcon.classList.add('shaking');
             
-            setTimeout(() => {
+            setTimeout(function() {
                 blindBoxIcon.classList.remove('shaking');
                 
                 blindBoxData.stock -= 1;
                 blindBoxData.soldCount += 1;
                 saveBlindBoxData();
                 
+                console.log('Blind box data after draw:', blindBoxData);
+                
                 updateBlindBoxDisplay();
                 
-                const totalProbability = prizeData.reduce((sum, p) => sum + p.probability, 0);
+                const totalProbability = prizeData.reduce(function(sum, p) { return sum + p.probability; }, 0);
                 let random = Math.random() * totalProbability;
                 let selectedPrize = prizeData[prizeData.length - 1];
                 
-                for (let prize of prizeData) {
+                for (let i = 0; i < prizeData.length; i++) {
+                    const prize = prizeData[i];
                     if (random < prize.probability) {
                         selectedPrize = prize;
                         break;
                     }
                     random -= prize.probability;
                 }
+                
+                console.log('Selected prize:', selectedPrize);
                 
                 document.getElementById('result-prize').textContent = selectedPrize.icon;
                 document.getElementById('result-name').textContent = selectedPrize.name;
@@ -804,9 +826,49 @@
         }
 
         function init() {
-            initInventory();
-            renderGroupBuy();
-            updateBlindBoxDisplay();
+            console.log('Starting initialization...');
+            
+            try {
+                initInventory();
+                console.log('Inventory initialized');
+                
+                renderGroupBuy();
+                console.log('Group buy rendered');
+                
+                updateBlindBoxDisplay();
+                console.log('Blind box display updated');
+                
+                document.getElementById('tab-groupbuy').addEventListener('click', function() {
+                    switchTab('groupbuy');
+                });
+                
+                document.getElementById('tab-blindbox').addEventListener('click', function() {
+                    switchTab('blindbox');
+                });
+                
+                document.getElementById('draw-button').addEventListener('click', function() {
+                    console.log('Draw button clicked');
+                    openDrawModal();
+                });
+                
+                document.getElementById('result-close-btn').addEventListener('click', closeResultModal);
+                
+                console.log('Initialization complete!');
+            } catch (e) {
+                console.error('Initialization error:', e);
+                alert('页面初始化失败：' + e.message);
+            }
         }
 
-        init();
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded');
+            init();
+        });
+
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            console.log('Document already ready, initializing now');
+            init();
+        }
+    </script>
+</body>
+</html>
