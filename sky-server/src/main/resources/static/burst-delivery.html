@@ -463,7 +463,7 @@
     </div>
 
     <script>
-        const groupBuyData = [
+        const initialGroupBuyData = [
             {
                 id: 1,
                 name: '华莱士双人套餐',
@@ -539,6 +539,53 @@
             { id: 4, name: '必胜客披萨套餐', icon: '🍕', description: '9寸超级至尊披萨 + 鸡翅', probability: 15 },
             { id: 5, name: '星巴克咖啡两杯', icon: '☕', description: '拿铁 + 卡布奇诺', probability: 10 }
         ];
+
+        let groupBuyData = [];
+        let blindBoxData = { stock: 100, soldCount: 56 };
+
+        function initInventory() {
+            const savedGroupBuy = localStorage.getItem('burstDelivery_groupBuyData');
+            const savedBlindBox = localStorage.getItem('burstDelivery_blindBoxData');
+            
+            if (savedGroupBuy) {
+                groupBuyData = JSON.parse(savedGroupBuy);
+            } else {
+                groupBuyData = JSON.parse(JSON.stringify(initialGroupBuyData));
+                saveGroupBuyData();
+            }
+            
+            if (savedBlindBox) {
+                blindBoxData = JSON.parse(savedBlindBox);
+            } else {
+                saveBlindBoxData();
+            }
+        }
+
+        function saveGroupBuyData() {
+            localStorage.setItem('burstDelivery_groupBuyData', JSON.stringify(groupBuyData));
+        }
+
+        function saveBlindBoxData() {
+            localStorage.setItem('burstDelivery_blindBoxData', JSON.stringify(blindBoxData));
+        }
+
+        function updateBlindBoxDisplay() {
+            const stockInfo = document.querySelector('#blindbox-section p[style="color: #888;"]');
+            if (stockInfo) {
+                stockInfo.textContent = `库存：${blindBoxData.stock}份 | 已售：${blindBoxData.soldCount}份`;
+            }
+            
+            const drawButton = document.querySelector('#blindbox-section button.btn-primary');
+            if (drawButton) {
+                if (blindBoxData.stock <= 0) {
+                    drawButton.disabled = true;
+                    drawButton.textContent = '已售罄';
+                } else {
+                    drawButton.disabled = false;
+                    drawButton.textContent = '立即抽奖';
+                }
+            }
+        }
 
         function renderGroupBuy() {
             const container = document.getElementById('groupbuy-list');
@@ -673,9 +720,21 @@
         }
 
         function submitOrder(id) {
-            closeOrderModal();
-            
             const item = groupBuyData.find(g => g.id === id);
+            if (!item) return;
+            
+            if (item.stock <= 0) {
+                alert('库存不足！');
+                return;
+            }
+            
+            item.stock -= 1;
+            item.soldCount += 1;
+            saveGroupBuyData();
+            
+            renderGroupBuy();
+            
+            closeOrderModal();
             
             document.getElementById('modal-title').textContent = '🎉 下单成功！';
             document.getElementById('order-content').innerHTML = `
@@ -683,8 +742,11 @@
                 <div style="font-weight: bold; font-size: 1.2rem; margin-bottom: 10px;">
                     ${item.name}
                 </div>
-                <div style="color: #666; margin-bottom: 20px;">
+                <div style="color: #666; margin-bottom: 10px;">
                     订单号：${Date.now()}
+                </div>
+                <div style="color: #888; font-size: 0.9rem; margin-bottom: 20px;">
+                    剩余库存：${item.stock}份
                 </div>
                 <div style="color: #ff6b6b; font-size: 1.5rem; font-weight: bold; margin-bottom: 30px;">
                     实付：¥${item.activityPrice.toFixed(2)}
@@ -698,11 +760,22 @@
         }
 
         function openDrawModal() {
+            if (blindBoxData.stock <= 0) {
+                alert('盲盒已售罄！');
+                return;
+            }
+
             const blindBoxIcon = document.getElementById('blind-box-icon');
             blindBoxIcon.classList.add('shaking');
             
             setTimeout(() => {
                 blindBoxIcon.classList.remove('shaking');
+                
+                blindBoxData.stock -= 1;
+                blindBoxData.soldCount += 1;
+                saveBlindBoxData();
+                
+                updateBlindBoxDisplay();
                 
                 const totalProbability = prizeData.reduce((sum, p) => sum + p.probability, 0);
                 let random = Math.random() * totalProbability;
@@ -719,7 +792,8 @@
                 document.getElementById('result-prize').textContent = selectedPrize.icon;
                 document.getElementById('result-name').textContent = selectedPrize.name;
                 document.getElementById('result-desc').textContent = selectedPrize.description;
-                document.getElementById('result-order').textContent = '订单号：' + Date.now();
+                document.getElementById('result-order').innerHTML = 
+                    `订单号：${Date.now()}<br><span style="color: #ff6b6b;">盲盒剩余库存：${blindBoxData.stock}份</span>`;
                 
                 document.getElementById('result-modal').classList.add('active');
             }, 1500);
@@ -729,7 +803,10 @@
             document.getElementById('result-modal').classList.remove('active');
         }
 
-        renderGroupBuy();
-    </script>
-</body>
-</html>
+        function init() {
+            initInventory();
+            renderGroupBuy();
+            updateBlindBoxDisplay();
+        }
+
+        init();
